@@ -1,14 +1,49 @@
-<h1 align="center">10xBrain</h1>
+<p align="center">
+  <img src="docs/images/brand/10xbrain-banner.svg" alt="10xBrain — memória compartilhada para agentes de IA" width="100%">
+</p>
 
-<p align="center"><b>10xBrain + Second Brain Vault</b> — memória citada para agentes de IA sobre Markdown, com um vault Obsidian pronto para uso.</p>
+# 10xBrain
 
-> **10xBrain** é um fork de [garrytan/10xbrain](https://github.com/garrytan/10xbrain) (MIT) que adiciona o diretório [`second-brain-vault/`](second-brain-vault/): a estrutura completa de um second brain pessoal (wiki, MOCs, people, companies, projects, meetings, decisions, journal) com templates prontos — sem nenhum dado pessoal. Use o 10xbrain para indexar e consultar o vault com citações via MCP ou CLI.
->
-> Todo o motor de inteligência abaixo é o do 10xBrain, mantido upstream. O vault é um esqueleto limpo para você popular com as suas próprias notas.
+**Seu segundo cérebro para agentes de IA — em português, em Markdown, sem mensalidade.**
+
+Já pensou em pedir para o ChatGPT "o que decidimos sobre o cliente X?" e ele não saber de nada? O 10xBrain resolve isso: ele guarda suas notas, reuniões, decisões e pesquisas em arquivos simples que **qualquer** assistente de IA (Claude, ChatGPT, Cursor, Codex…) consegue ler — e responder **mostrando de onde tirou cada informação**.
+
+## O que vem dentro
+
+| Parte | O que é |
+|-------|---------|
+| 🧠 **Motor de memória** | Motor de busca e grafo de conhecimento (fork de [garrytan/gbrain](https://github.com/garrytan/gbrain), licença MIT). Indexa notas, entende ligações entre pessoas/empresas/projetos e responde com citações. |
+| 📓 **[`second-brain-vault/`](second-brain-vault/)** | Um cofre de notas pronto para usar, já organizado: inbox, wiki, pessoas, empresas, projetos, reuniões, decisões, diário e **14 modelos de nota** em português. Vem **vazio** — só a estrutura, nenhum dado pessoal. |
+
+## Como funciona, em 3 passos
+
+1. **Clone e instale** (precisa de [Bun](https://bun.sh)):
+   ```bash
+   bun install
+   tenxbrain setup claude-code   # ou: codex, cursor, opencode
+   ```
+2. **Aponte para o seu vault**:
+   ```bash
+   tenxbrain sync ./second-brain-vault --source vault
+   ```
+3. **Use no dia a dia** — jogue notas em `00-Inbox/`, crie pessoas em `People/`, empresas em `Companies/`… e pergunte ao seu agente: *"o que eu preciso saber antes da reunião de amanhã?"* Ele responde com citações diretas às suas notas.
+
+> Guia completo em [`second-brain-vault/SETUP.md`](second-brain-vault/SETUP.md).
+
+## Por que "10x"?
+
+Cada vez que um modelo de IA fica mais inteligente, **todo o seu passado** deveria ficar mais útil. Suas notas de hoje viram contexto para o GPT de amanhã — sem você pagar de novo, sem ficar preso a uma empresa, sem seus dados vazarem para o treino de ninguém.
+
+## Privacidade em uma frase
+
+Seus arquivos ficam na **sua máquina** por padrão, em Markdown que você pode abrir no Bloco de Notas. Telemetria é desligada até você pedir.
 
 ---
 
-<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/10xbrain-wordmark-light.svg"><img src="docs/images/brand/10xbrain-wordmark.svg" alt="10xBrain" height="52"></picture></h1>
+<details>
+<summary><b>📚 Documentação técnica completa (motor 10xBrain)</b></summary>
+
+
 
 **10xBrain gives your AI agents shared, cited memory over plain Markdown.** Save a decision in Claude Code and retrieve it in Codex, Cursor, or ChatGPT over MCP or the CLI.
 
@@ -241,3 +276,11 @@ Disclosure: OpenAI began through YC Research, which was started by Sam Altman, a
 ---
 
 MIT License · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Origin story](docs/ethos/ORIGIN.md)
+
+</details>
+
+---
+
+<p align="center">
+  <sub>10xBrain é um fork brasileiro de <a href="https://github.com/garrytan/gbrain">garrytan/gbrain</a> (MIT) com o vault <a href="second-brain-vault/">second-brain-vault</a> acoplado. Motor, benchmarks e documentação técnica: creditados ao projeto original.</sub>
+</p>
